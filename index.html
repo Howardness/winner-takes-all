@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BINPAR WINNER TAKES ALL</title>
+<meta name="claude:search" content="A pickleball tournament organizer. Enter players with DUPR ratings, spin a wheel that picks a balanced doubles partner, name the teams, then generate pool play (round robin) followed by a seeded playoff bracket, with best-of-series scoring, automatic tie-breaks and live standings.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eef3ef;--ink:#14232e;--card:#fff;--line:#cfdad3;--court:#1b4d7a;--ball:#f1d52c;--clay:#d9482b;--mut:#5b6b75;--win:#e6f4d8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1a22;--ink:#e8f0ec;--card:#172530;--line:#2a3d4a;--court:#2f78b5;--mut:#8fa2ad;--win:#24401f}}
+:root[data-theme=dark]{--bg:#0f1a22;--ink:#e8f0ec;--card:#172530;--line:#2a3d4a;--court:#2f78b5;--mut:#8fa2ad;--win:#24401f}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+h1,h2,h3{font-family:'Barlow Condensed',Impact,sans-serif;margin:0;line-height:1.05}
+header{padding:28px 20px 8px;max-width:1100px;margin:auto}
+h1{font-size:clamp(40px,8vw,72px);font-weight:800;letter-spacing:-.01em}
+h1 span{background:var(--ball);color:#14232e;padding:0 10px;border-radius:6px;margin-left:4px}
+header p{color:var(--mut);margin:8px 0 0;max-width:60ch}
+nav{display:flex;gap:6px;max-width:1100px;margin:16px auto 0;padding:0 20px}
+nav button{flex:1;font:700 clamp(15px,3.8vw,20px) 'Barlow Condensed',sans-serif;padding:10px 4px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--court);border-color:var(--court);color:#fff}
+main{max-width:1100px;margin:auto;padding:16px 20px 60px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:30px;margin-bottom:10px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+textarea{width:100%;min-height:80px;resize:none;overflow:hidden;display:block}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.bar input[type=text]{flex:2 1 140px}.bar input[type=number]{flex:1 1 80px}
+button.b{font:700 18px 'Barlow Condensed',sans-serif;background:var(--court);color:#fff;border:0;border-radius:8px;padding:9px 16px;cursor:pointer}
+button.b.y{background:var(--ball);color:#14232e}button.b.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px}
+.chip b{background:var(--ball);color:#14232e;border-radius:999px;padding:0 8px;font-variant-numeric:tabular-nums}
+.chip button{border:0;background:none;color:var(--mut);cursor:pointer;font-size:18px}
+.wheelbox{position:relative;max-width:420px;margin:8px auto}
+canvas{width:100%;height:auto;display:block}
+.ptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:34px solid var(--clay);filter:drop-shadow(0 2px 0 rgba(0,0,0,.3))}
+#msg{min-height:28px;font-weight:600;margin:8px 0}
+.team{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;border-left:8px solid var(--court)}
+.team input{font:700 20px 'Barlow Condensed',sans-serif;flex:1 1 120px;width:100%}
+.team small{display:block;color:var(--mut)}
+.pill{background:var(--ball);color:#14232e;font-weight:700;border-radius:8px;padding:2px 8px;white-space:nowrap}
+.muted{color:var(--mut)}
+#brwrap{overflow-x:auto;padding-bottom:12px}
+#pbrwrap{overflow-x:auto;padding-bottom:12px}#pbr{display:flex;gap:36px;min-width:min-content}#pbr .rd{min-width:250px}#pbr .ms{justify-content:space-around;flex:1;gap:14px}#pbr .m::after{content:"";position:absolute;right:-38px;top:50%;width:36px;border-top:2px solid var(--line)}#pbr .rd:last-child .m::after{display:none}.gs input.bad{border-color:var(--clay);background:color-mix(in srgb,var(--clay) 20%,var(--bg))}
+#br{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}
+.grouplayout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.groupcol{background:var(--card);border:3px solid var(--court);padding:12px;border-radius:10px}.groupcol h3{text-align:center;color:var(--ink);margin-bottom:10px}.groupteams{display:grid;gap:8px;margin-bottom:10px}.groupteams input{width:100%;text-align:center;font-weight:700;background:var(--court);color:#fff;border:2px solid var(--court);border-radius:6px}.groupmatches{display:grid;gap:8px}.groupmatch{display:grid;gap:5px}.groupmatch h4{text-align:center;margin:0;font:700 18px 'Barlow Condensed',sans-serif;color:var(--ink)}.groupmatch .m{border:2px solid var(--court);border-radius:6px;background:var(--card)}.groupmatch .row{background:var(--card);color:var(--ink)}.groupmatch .row+.row{border-top:1px solid var(--line)}.groupmatch .row{flex-wrap:wrap;text-align:left}.groupmatch .nm{flex:1 1 120px}.groupmatch .nm{color:var(--ink)}.groupmatch .nm i{background:var(--ball);color:var(--ink)}.groupmatch .row.w{background:var(--win)}.groupmatch .row.l{opacity:.7}
+.rd{display:flex;flex-direction:column;min-width:0}
+.rd h3{font-size:22px;text-align:center;margin-bottom:8px;color:var(--court)}
+.ms{display:flex;flex-direction:column;gap:10px}
+.m{background:var(--card);border:2px solid var(--ink);border-radius:8px;position:relative}
+tr.top td{background:var(--win);font-weight:700}
+.row{display:flex;align-items:center;gap:6px;padding:6px 8px;min-height:44px}
+.row+.row{border-top:2px solid var(--line)}
+.row.w{background:var(--win);font-weight:700}.row.l{opacity:.55}
+.nm{flex:1;min-width:0;font:700 18px 'Barlow Condensed',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm i{font:600 12px Barlow;background:var(--ink);color:var(--bg);border-radius:4px;padding:0 5px;margin-right:6px;font-style:normal}
+.tbd{color:var(--mut);font-weight:500}
+.gs{display:flex;gap:3px}.gs input{width:40px;padding:4px 2px;text-align:center;font-weight:600}
+.wn{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--court);color:#fff;font-size:14px}
+.tag{font-size:12px;color:var(--mut)}.note{font-size:12px;color:var(--clay);padding:2px 8px 4px;border-top:2px solid var(--line)}
+.champ{background:var(--ball);color:#14232e;border-radius:14px;padding:16px 20px;margin-bottom:16px;font:800 34px 'Barlow Condensed',sans-serif}
+.champ small{display:block;font:500 16px Barlow}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:2px solid var(--line);text-align:center}th:first-child,td:first-child{text-align:left}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{-webkit-text-size-adjust:100%;overscroll-behavior:none;overflow-anchor:none}
+body{max-width:560px;margin:0 auto;overflow-x:hidden;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+header{padding:14px 16px 4px}h1{font-size:38px}header p{font-size:14px;margin-top:4px}
+nav{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:2px solid var(--line);z-index:20;gap:4px}
+nav button{font-size:16px;padding:10px 2px;border-width:0;background:transparent;line-height:1.1;border-radius:10px;min-height:48px}
+main{padding:12px 14px 20px}
+input,select,textarea{font-size:16px}
+button{touch-action:manipulation;min-height:44px}
+.card{padding:14px;border-radius:12px}
+.gs input{width:38px;height:40px;padding:2px}
+#brwrap,#pbrwrap{overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain}.grouplayout{grid-template-columns:1fr}.groupcol{scroll-snap-align:start}
+#pbr .rd{min-width:270px;scroll-snap-align:start}
+#msg{min-height:130px}
+.wheelbox{width:min(100%,360px)}canvas{aspect-ratio:1}
+.ptr{transform-origin:50% 15%}
+.ct{font:700 15px 'Barlow Condensed',sans-serif;color:var(--court);padding:3px 8px;border-bottom:2px solid var(--line)}
+canvas.cf{position:fixed;inset:0;width:100%;height:100%;aspect-ratio:auto;pointer-events:none;z-index:50}
+.pop{position:absolute;inset:0;display:grid;place-items:center;z-index:5;animation:fo .3s 3s forwards}
+.pb{background:var(--ball);color:#14232e;border:3px solid #14232e;border-radius:18px;padding:14px 20px;text-align:center;box-shadow:0 6px 0 #14232e;animation:pi .5s cubic-bezier(.2,1.7,.4,1) both;max-width:90%}
+.pb span{display:block;font:800 clamp(30px,9vw,46px)/1.05 'Barlow Condensed',sans-serif;overflow-wrap:anywhere}
+.pb i{display:block;font:800 26px 'Barlow Condensed';font-style:normal;color:var(--clay);animation:sp .8s .3s both}
+.n1{animation:sl .5s .15s both}.n2{animation:sr .5s .35s both}
+@keyframes pi{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes sl{from{transform:translateX(-60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes sr{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes sp{from{transform:rotate(-360deg) scale(0)}to{transform:none}}
+@keyframes fo{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.pb,.pb *{animation:none}}
+.pl{display:block;font:500 13px Barlow,sans-serif;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
+.flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.flow span{background:var(--court);color:#fff;border-radius:8px;padding:4px 10px;font:700 17px 'Barlow Condensed',sans-serif}.flow i{font-style:normal;color:var(--mut)}
+.sc{display:flex;gap:6px;align-items:center;padding:6px 8px;border-top:2px solid var(--line)}
+.sc label{flex:1;min-width:0;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)}.sc select{flex:1}
+#live{width:min(100%,560px);max-width:100%;border:2px solid var(--ink);border-radius:14px;background:var(--card);color:var(--ink);padding:14px}
+#live::backdrop{background:rgba(10,20,28,.75)}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.side{border:0;border-radius:12px;background:var(--court);color:#fff;padding:14px 6px;min-height:230px;cursor:pointer;font:700 20px 'Barlow Condensed',sans-serif;overflow-wrap:anywhere}
+.side b{display:block;font-size:96px;line-height:1.1;font-variant-numeric:tabular-nums}.side:disabled{opacity:.6;cursor:default}
+</style>
+</head>
+<body>
+<header>
+<h1>BINPAR <span>WINNER TAKES ALL</span></h1>
+<p>Add your players and their DUPR, spin the wheel to find each balanced partner, then play out the bracket.</p>
+</header>
+<nav role="tablist">
+<button role="tab" data-v="v1">Players</button>
+<button role="tab" data-v="v2">Partner wheel</button>
+<button role="tab" data-v="v3">Groups</button>
+<button role="tab" data-v="v4">Semis &amp; Final</button>
+</nav>
+<main>
+<section id="v1">
+<div class="card"><h2>Tournament setup</h2>
+<div class="chips" style="margin-bottom:10px"><span class="chip"><b>Fixed doubles</b> 2 players per team</span></div>
+<label class="bar" style="margin:0 0 10px">Teams formed <select id="mode"><option value="auto">Automatic based on registration</option><option value="wheel">Spin the wheel</option></select></label>
+<div class="flow"><span>Groups A-D</span><i>→</i><span>Semifinals</span><i>→</i><span>Final</span></div>
+<p class="muted" id="setupnote" style="margin:8px 0"></p>
+<button class="b y" id="start"></button></div>
+<div class="card">
+<h2>Add players</h2>
+<div class="bar"><input type="text" id="pn" placeholder="Player name" aria-label="Player name"><input type="number" id="pd" step="0.01" min="0" max="8" placeholder="DUPR" aria-label="DUPR rating"><button class="b" id="add">Add player</button></div>
+<div class="bar" style="margin-top:8px"><button class="b g" id="sample">Load 10 sample players</button><button class="b g" id="clear">Clear all</button></div>
+</div>
+<div class="card"><h2>Players <span class="muted" id="cnt"></span></h2><div class="chips" id="plist"></div></div>
+</section>
+
+<section id="v2">
+<div class="grid">
+<div class="card">
+<h2>Spin for a partner</h2>
+<div class="bar"><select id="sel" aria-label="Player who needs a partner" style="flex:1 1 160px"></select><button class="b g" id="rnd">Pick random player</button></div>
+<div class="wheelbox"><div class="ptr"></div><canvas id="wh" width="440" height="440" aria-label="Partner wheel"></canvas></div>
+<div class="bar" style="justify-content:center"><button class="b y" id="spin" style="font-size:24px;padding:10px 32px">SPIN</button><button class="b g" id="auto">Auto-pair everyone left</button></div>
+<div id="msg" aria-live="polite"></div>
+<p class="muted" style="margin:0">The wheel always pairs the highest-rated player with the lowest, the 2nd highest with the 2nd lowest, and so on, so every team is balanced.</p>
+</div>
+<div class="card"><h2>Teams</h2><div id="teams"></div><div class="bar"><button class="b g" id="reset">Undo all pairings</button></div></div>
+</div>
+</section>
+
+<section id="v3">
+<div class="card">
+<div class="bar"><label>Games per match <select id="bo"><option value="1">Best of 1</option><option value="3">Best of 3</option><option value="5">Best of 5</option></select></label>
+<label>Groups <select id="gps"><option value="4">A, B, C, D</option><option value="2">A, B</option><option value="1">One group</option></select></label>
+<label>Courts <select id="cts"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+<label>Game to <select id="tg"><option>11</option><option>15</option><option>21</option></select></label>
+<button class="b" id="build">Build schedule</button></div>
+<p class="muted" style="margin:0">Teams are split into groups (balanced by strength), and each team plays every other team in its group once. Press Build schedule after you change the groups. Type each game’s score in the boxes. Standings update live. Ranking goes by wins, then games won, then points. If a match ends tied in games, total points decide it. Games go to the number you pick and are won by 2; scores that break that rule turn red.</p>
+</div>
+<div id="champ"></div>
+<p class="muted" id="poolnext"></p>
+<div class="card" id="stand"></div>
+<div id="brwrap"><div id="br"></div></div>
+</section>
+<section id="v4">
+<div class="card"><div class="bar"><label>Semifinal games <select id="pbo"><option value="1">Best of 1</option><option value="3">Best of 3</option><option value="5">Best of 5</option></select></label>
+<label>Final games <select id="pfbo"><option value="1">Best of 1</option><option value="3">Best of 3</option><option value="5">Best of 5</option></select></label>
+<button class="b" id="pbuild">Reset to standings</button></div>
+<p class="muted" style="margin:0">Qualifiers go to the semifinals: group winners with 4 groups, the top 2 of each group with 2 groups, or the top 4 with one group. Seed 1 plays 4 and seed 2 plays 3. The two winners meet in the final. With only 3 teams, 1st goes straight to the final; with 2 teams, they play the final.</p></div>
+<div class="card" id="pseeds" style="display:none"></div>
+<div id="pchamp"></div><div id="pbrwrap"><div id="pbr"></div></div>
+</section>
+</main>
+
+<dialog id="live" aria-label="Live scoreboard"></dialog>
+<script>
+const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S={groups:4,gc:1,grp:{},mode:'auto',courts:3,players:[],teams:[],order:[],scores:{},bo:3,fbo:3,po:null,refs:{},live:{},pscores:{},pbo:3,pfbo:3,pq:4,target:11};
+try{Object.assign(S,JSON.parse(localStorage.getItem('pbt')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('pbt',JSON.stringify(S))}catch(e){}};
+const P=id=>S.players.find(p=>p.id===id),T=id=>S.teams.find(t=>t.id===id);
+const paired=()=>S.teams.flatMap(t=>t.p),free=()=>S.players.filter(p=>!paired().includes(p.id));
+const tsum=t=>t.p.reduce((a,i)=>a+(P(i)?P(i).dupr:0),0);
+const COL=['#1b4d7a','#d9482b','#2f8f6b','#c98a0a','#7a4aa8','#c2355e'];
+const A1=['Dink','Kitchen','Smash','Lob','Spin','Net','Paddle','Volley','Drop','Ace','Banger','Third-Shot'],A2=['Dynasty','Crushers','Ninjas','Bandits','Wizards','Rockets','Kings','Titans','Vipers','Storm','Legends','Assassins'];
+const rname=()=>{for(let i=0;i<60;i++){const n=A1[Math.random()*A1.length|0]+' '+A2[Math.random()*A2.length|0];if(!S.teams.some(t=>t.name===n))return n}return'Team '+(S.teams.length+1)};
+const msg=t=>$('#msg').textContent=t;
+function show(v){scrollTo(0,0);document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+/* players */
+function addP(n,d){n=n.trim();d=parseFloat(d);if(!n||isNaN(d)||d<0||d>8)return false;S.players.push({id:uid(),name:n,dupr:Math.round(d*100)/100});return true}
+$('#add').onclick=()=>{if(addP($('#pn').value,$('#pd').value)){$('#pn').value='';$('#pd').value='';$('#pn').focus();resetB();render()}else alert('Enter a name and a DUPR between 0 and 8.')};
+$('#pd').onkeydown=e=>{if(e.key==='Enter')$('#add').click()};
+$('#sample').onclick=()=>{[['Migo',4.52],['Jun',3.98],['Kath',4.10],['Paolo',3.25],['Bea',3.60],['Ramon',4.75],['Liza',3.05],['Enzo',4.30],['Tonet',3.80],['Gabby',3.40]].forEach(x=>addP(...x));resetB();render()};
+$('#clear').onclick=()=>{if(confirm('Remove all players, teams and the bracket?')){S.players=[];S.teams=[];S.order=[];S.scores={};render()}};
+function resetB(){S.order=[];S.scores={};S.po=null;S.pscores={};S.refs={};S.live={}}
+
+/* wheel */
+let rot=0,spinning=false;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function cands(){const p=P($('#sel').value);return free().filter(x=>!p||x.id!==p.id)}
+function draw(c){const cv=$('#wh'),x=cv.getContext('2d'),W=cv.width,R=W/2-8;x.clearRect(0,0,W,W);x.save();x.translate(W/2,W/2);
+if(!c.length){x.beginPath();x.arc(0,0,R,0,7);x.fillStyle=css('--line');x.fill();x.fillStyle=css('--mut');x.font='700 24px Barlow Condensed';x.textAlign='center';x.fillText('Add players to spin',0,8);x.restore();return}
+const a=2*Math.PI/c.length;
+c.forEach((p,i)=>{x.beginPath();x.moveTo(0,0);x.arc(0,0,R,rot+i*a,rot+(i+1)*a);x.closePath();x.fillStyle=COL[i%COL.length];x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();
+x.save();x.rotate(rot+(i+.5)*a);x.textAlign='right';x.fillStyle='#fff';x.font='700 '+Math.min(28,Math.max(13,300/c.length+8))+'px Barlow Condensed';x.fillText(p.name.slice(0,13),R-16,7);x.restore()});
+x.beginPath();x.arc(0,0,26,0,7);x.fillStyle='#f1d52c';x.fill();x.strokeStyle='#14232e';x.lineWidth=4;x.stroke();x.restore()}
+function pick(p,c){const f=[p,...c].sort((a,b)=>a.dupr-b.dupr||(a.id<b.id?-1:1)),i=f.indexOf(p),j=f.length-1-i;if(j!==i)return f[j];return c.slice().sort((a,b)=>Math.abs(a.dupr-p.dupr)-Math.abs(b.dupr-p.dupr))[0]}
+function makeTeam(p,w){S.teams.push({id:uid(),name:rname(),p:[p.id,w.id]});resetB()}
+const NOTE={auto:'When registration closes, teams are paired highest with lowest rating, then placed into groups A, B, C and D, balanced by strength. Every team plays the others in its group, the 4 group winners go to the semifinals, and the two winners play the final.',wheel:'Choose partners on the Partner wheel tab. After that: round robin, then the top 4 play the semifinals, then the final.'};
+function setup(){$('#mode').value=S.mode;const n=$('#setupnote');n.textContent=NOTE[S.mode];n.style.color='';$('#start').textContent=S.mode==='auto'?'Close registration & start tournament':'Go to partner wheel'}
+$('#mode').onchange=e=>{S.mode=e.target.value;save();setup()};
+$('#start').onclick=()=>{if(S.mode==='wheel'){show('v2');return}const n=$('#setupnote');
+if(free().length%2||S.players.length<4){n.textContent=S.players.length<4?'Register at least 4 players to make 2 teams.':'There is an odd number of players. Add or remove one player so everyone has a partner.';n.style.color='var(--clay)';return}
+let f;while((f=free()).length>=2){const s=f.slice().sort((a,b)=>a.dupr-b.dupr||(a.id<b.id?-1:1));makeTeam(s[0],s[s.length-1])}
+build();render();show('v3')};
+let AC,pend=null;const pn=id=>T(id).p.map(i=>esc(P(i).name)).join(' & ');
+function celebrate(p,w){const wb=document.querySelector('.wheelbox'),o=document.createElement('div');o.className='pop';o.innerHTML=`<div class="pb"><span class="n1">${esc(p.name)}</span><i>+</i><span class="n2">${esc(w.name)}</span></div>`;wb.appendChild(o);o.onclick=()=>o.remove();setTimeout(()=>o.remove(),3300);
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+const cv=document.createElement('canvas');cv.className='cf';cv.width=innerWidth;cv.height=innerHeight;document.body.appendChild(cv);const x=cv.getContext('2d'),C=['#f1d52c','#d9482b','#2f8f6b','#1b4d7a','#c2355e','#ffffff'],r=wb.getBoundingClientRect(),ox=r.left+r.width/2,oy=r.top+r.height/2;
+const ps=Array.from({length:120},()=>{const a=Math.random()*Math.PI*2,v=4+Math.random()*9;return{x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-5,s:6+Math.random()*7,c:C[Math.random()*C.length|0],r:Math.random()*6,vr:(Math.random()-.5)*.4}});
+const t0=performance.now();(function f(t){const k=(t-t0)/2800;x.clearRect(0,0,cv.width,cv.height);ps.forEach(q=>{q.vy+=.28;q.vx*=.99;q.x+=q.vx;q.y+=q.vy;q.r+=q.vr;x.save();x.globalAlpha=Math.max(0,1-k*.8);x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=q.c;x.fillRect(-q.s/2,-q.s/4,q.s,q.s/2);x.restore()});if(k<1)requestAnimationFrame(f);else cv.remove()})(t0)}
+function autoRes(p,w){celebrate(p,w);makeTeam(p,w);const id=S.teams[S.teams.length-1].id;let id2=null,la=null;const fr=free();if(fr.length===2){la=fr;makeTeam(fr[0],fr[1]);id2=S.teams[S.teams.length-1].id;setTimeout(()=>celebrate(fr[0],fr[1]),3500)}render();
+$('#msg').innerHTML=`<b>${esc(p.name)} + ${esc(w.name)}</b> are a team · combined DUPR ${(p.dupr+w.dupr).toFixed(2)}${la?`<div>Last pair made automatically: <b>${esc(la[0].name)} + ${esc(la[1].name)}</b></div>`:''}<div style="margin-top:6px"><button class="b g" id="again" style="font-size:15px;min-height:36px;padding:4px 12px">Undo &amp; spin again</button></div>`;
+$('#again').onclick=()=>{S.teams=S.teams.filter(t=>t.id!==id&&t.id!==id2);resetB();render();$('#sel').value=p.id;draw(cands());msg('');$('#spin').click()}}
+function showRes(){const {p,w}=pend;$('#msg').innerHTML=`<b>${esc(p.name)} + ${esc(w.name)}</b> · combined DUPR ${(p.dupr+w.dupr).toFixed(2)}<div class="bar" style="margin:8px 0 0"><button class="b" id="ok">Approve team</button><button class="b g" id="again">Spin again</button></div>`;
+$('#ok').onclick=()=>{const f=free();if(!f.some(x=>x.id===p.id)||!f.some(x=>x.id===w.id)){msg('One of these players is already paired.');return}makeTeam(p,w);pend=null;render();msg(p.name+' + '+w.name+' are a team.')};
+$('#again').onclick=()=>{pend=null;msg('');$('#spin').click()}}
+function tick(f,v){try{if(AC){const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+.05);o.connect(g);g.connect(AC.destination);o.start();o.stop(n+.06)}}catch(e){}
+try{if(v>.2&&navigator.vibrate)navigator.vibrate(14)}catch(e){}
+try{$('.ptr').animate([{transform:'translateX(-50%) rotate(-20deg)'},{transform:'translateX(-50%) rotate(0deg)'}],{duration:150,easing:'ease-out'})}catch(e){}}
+$('#spin').onclick=()=>{if(spinning)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}const p=P($('#sel').value),c=cands();if(!p||!c.length){msg('Add at least two players without a partner.');return}
+const w=pick(p,c),i=c.indexOf(w),a=2*Math.PI/c.length,want=-Math.PI/2-(i+.5+(Math.random()-.5)*.6)*a,st=rot,
+dl=(((want-st)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)+2*Math.PI*6,D=matchMedia('(prefers-reduced-motion:reduce)').matches?600:7000,t0=performance.now();
+spinning=true;msg(p.name+' spins…');
+let li=-1,tk=0;(function f(t){const k=Math.min(1,(t-t0)/D);rot=st+dl*(1-Math.pow(1-k,4));const ix=Math.floor((((-Math.PI/2-rot)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)/a);if(li>=0&&ix!==li&&k<1)tick(++tk%2?1000:720,k>.8?.25:.1);li=ix;draw(c);if(k<1)requestAnimationFrame(f);else{spinning=false;tick(520,.3);autoRes(p,w)}})(t0)};
+$('#rnd').onclick=()=>{const f=free();if(f.length){$('#sel').value=f[Math.random()*f.length|0].id;draw(cands())}};
+$('#sel').onchange=()=>draw(cands());
+$('#auto').onclick=()=>{let f;while((f=free()).length>=2){const p=f[Math.random()*f.length|0];makeTeam(p,pick(p,f.filter(x=>x!==p)))}render();msg('All possible pairs made.')};
+$('#reset').onclick=()=>{S.teams=[];resetB();render();msg('')};
+
+function rTeams(){const l=free(),el=$('#teams');
+el.innerHTML=(S.teams.map(t=>{const a=P(t.p[0]),b=P(t.p[1]);return`<div class="team"><div style="flex:1;min-width:0"><input data-t="${t.id}" value="${esc(t.name)}" aria-label="Team name"><small>${esc(a.name)} + ${esc(b.name)}</small></div><span class="pill">${(tsum(t)/2).toFixed(2)} avg</span><button class="b g" data-ut="${t.id}" aria-label="Unpair">✕</button></div>`}).join('')||'<p class="muted">No teams yet. Pick a player and spin.</p>')+(l.length?`<p class="muted">Still waiting: ${l.map(p=>esc(p.name)).join(', ')}</p>`:'')}
+$('#teams').addEventListener('input',e=>{const id=e.target.dataset.t;if(id){T(id).name=e.target.value;save();rBracket()}});
+$('#teams').addEventListener('click',e=>{const id=e.target.dataset.ut;if(id){S.teams=S.teams.filter(t=>t.id!==id);resetB();render()}});
+$('#plist').addEventListener('click',e=>{const id=e.target.dataset.rm;if(id){S.players=S.players.filter(p=>p.id!==id);S.teams=S.teams.filter(t=>!t.p.includes(id));resetB();render()}});
+
+/* groups */
+function build(){const t=S.teams.slice().sort((a,b)=>tsum(b)-tsum(a)).map(x=>x.id);S.order=t;let gc=S.groups;while(gc>1&&t.length<gc*2)gc/=2;S.gc=gc;S.grp={};t.forEach((id,i)=>{const r=i/gc|0,p=i%gc;S.grp[id]='ABCD'[r%2?gc-1-p:p]});S.scores={};S.po=null;S.pscores={};S.refs={};S.live={};save()}
+const srt=(a,b)=>b.w-a.w||(b.gw-b.gl)-(a.gw-a.gl)||(b.pf-b.pa)-(a.pf-a.pa);
+function calc(){const ids=S.order.filter(T);if(ids.length<2)return null;
+const gc=S.gc||1,groups=[],rounds=[];for(let k=0;k<gc;k++)groups.push({g:'ABCD'[k],ids:ids.filter(i=>(S.grp[i]||'A')==='ABCD'[k])});
+groups.forEach(G=>{if(G.ids.length<2)return;const a=G.ids.slice();if(a.length%2)a.push(null);const n=a.length;
+for(let r=0;r<n-1;r++){const rd=rounds[r]=rounds[r]||{ms:[],byes:[]},used=[];
+for(let i=0;i<n/2;i++){const x=a[i],y=a[n-1-i];if(x&&y){rd.ms.push({a:x,b:y,r,g:G.g,m:rd.ms.length});used.push(x,y)}}
+const by=G.ids.find(i=>!used.includes(i));if(by)rd.byes.push(by);a.splice(1,0,a.pop())}});
+rounds.forEach(rd=>rd.ms.forEach(mt=>{mt.N=S.bo;mt.k=mt.r+'-'+mt.m;mt.g2=S.scores[mt.k]||[];mt.w=null;mt.wa=mt.wb=mt.pa=mt.pb=0;let pl=0;
+for(let i=0;i<mt.N;i++){const x=mt.g2[i]||[];if(x[0]===''||x[1]===''||x[0]==null||x[1]==null)continue;pl++;const A=+x[0],B=+x[1];mt.pa+=A;mt.pb+=B;if(A>B)mt.wa++;else if(B>A)mt.wb++}
+const need=(mt.N>>1)+1;
+if(mt.wa>=need)mt.w=mt.a;else if(mt.wb>=need)mt.w=mt.b;
+else if(pl===mt.N){if(mt.wa!==mt.wb){mt.w=mt.wa>mt.wb?mt.a:mt.b;mt.by='games'}else if(mt.pa!==mt.pb){mt.w=mt.pa>mt.pb?mt.a:mt.b;mt.by='total points'}}}));
+return{rounds,groups}}
+function rBracket(){const C=calc(),br=$('#br');$('#bo').value=S.bo;
+if(!C){RR=[];RRdone=false;br.innerHTML='<p class="muted">Make at least two teams, then press Build schedule.</p>';$('#champ').innerHTML='';$('#stand').innerHTML='';$('#poolnext').textContent='';return}
+const rounds=C.rounds,groups=C.groups,gc=groups.length,st={};
+S.order.filter(T).forEach(id=>st[id]={id,g:S.grp[id]||'A',w:0,l:0,gw:0,gl:0,pf:0,pa:0});
+const bad2=(mt,j)=>{const x=mt.g2[j]||[];if(x[0]===''||x[1]===''||x[0]==null||x[1]==null)return'';return okG(x[0],x[1],S.target)?'':' class="bad" title="Games go to '+S.target+', win by 2"'};
+const row=(mt,i)=>{const id=i?mt.b:mt.a;
+const ins=Array.from({length:mt.N},(_,j)=>`<input type="number" min="0" inputmode="numeric" data-k="${mt.k}" data-g="${j}" data-s="${i}" value="${(mt.g2[j]||[])[i]??''}" aria-label="Game ${j+1} score"${bad2(mt,j)}>`).join('');
+return`<div class="row ${mt.w&&mt.w===id?'w':mt.w?'l':''}"><span class="nm" title="${esc(T(id).name)}"><i>${gc>1?S.grp[id]:'#'+(S.order.indexOf(id)+1)}</i>${esc(T(id).name)}<small class="pl">${pn(id)}</small></span><span class="gs">${ins}</span><b class="wn">${i?mt.wb:mt.wa}</b></div>`};
+const refs=autoRefs(rounds.map(r=>r.ms));
+br.innerHTML=`<div class="grouplayout">${groups.map(G=>{const teamIds=G.ids;const matches=rounds.flatMap((rd,r)=>rd.ms.filter(mt=>mt.g===G.g).map(mt=>({mt,r})));return`<div class="groupcol"><h3>BRACKET ${G.g}</h3><div class="groupteams">${teamIds.slice(0,4).map(id=>`<input value="${esc(T(id).name)}" readonly aria-label="${esc(T(id).name)}">`).join('')||'<span class="muted">No teams assigned</span>'}</div><div class="groupmatches">${matches.map(({mt,r})=>`<div class="groupmatch"><h4>ROUND ${r+1}</h4><div class="m">${row(mt,0)}${row(mt,1)}${mt.by?`<div class="note">Won on ${mt.by}</div>`:''}${scRow(mt,refs[mt.k])}</div></div>`).join('')||'<div class="groupmatch"><h4>ROUND</h4><div class="row">No matches</div></div>'}</div></div>`}).join('')}</div>`;
+let tot=0,done=0;
+rounds.forEach(rd=>rd.ms.forEach(mt=>{tot++;if(mt.w)done++;const A=st[mt.a],B=st[mt.b];A.gw+=mt.wa;A.gl+=mt.wb;B.gw+=mt.wb;B.gl+=mt.wa;A.pf+=mt.pa;A.pa+=mt.pb;B.pf+=mt.pb;B.pa+=mt.pa;if(mt.w){(mt.w===mt.a?A:B).w++;(mt.w===mt.a?B:A).l++}}));
+const gr=groups.map(G=>({g:G.g,rows:Object.values(st).filter(x=>x.g===G.g).sort(srt)}));
+let Q;if(gc===1)Q=gr[0].rows.slice(0,4);else if(gc===2)Q=[gr[0].rows[0],gr[1].rows[0],gr[0].rows[1],gr[1].rows[1]].filter(Boolean);else Q=gr.map(x=>x.rows[0]).filter(Boolean).sort(srt);
+RR=Q;RRdone=done===tot;
+if(RRdone&&!S.po){S.po={ids:Q.map(x=>x.id),note:'Seeded automatically from the final group standings.'};clrP();save()}
+$('#poolnext').textContent=RRdone?'Group stage is complete. The qualifiers are now in the Semis & Final tab.':'';
+$('#champ').innerHTML='';
+$('#stand').innerHTML=`<h2>Standings <span class="muted">${done} of ${tot} matches played</span></h2>`+gr.map(G=>`${gc>1?`<h3 style="margin:12px 0 6px;color:var(--court)">Group ${G.g}</h3>`:''}<div style="overflow-x:auto"><table><tr><th>Team</th><th>W</th><th>L</th><th>Games</th><th>Points for</th><th>Points against</th><th>Diff</th></tr>${G.rows.map((s,i)=>`<tr class="${i===0&&s.w?'top':''}"><td>${i+1}. ${esc(T(s.id).name)}</td><td>${s.w}</td><td>${s.l}</td><td>${s.gw}-${s.gl}</td><td>${s.pf}</td><td>${s.pa}</td><td>${s.pf-s.pa>0?'+':''}${s.pf-s.pa}</td></tr>`).join('')}</table></div>`).join('')}
+$('#br').addEventListener('input',e=>{const d=e.target.dataset;if(d.k===undefined)return;const g=S.scores[d.k]=S.scores[d.k]||[];g[d.g]=g[d.g]||['',''];g[d.g][d.s]=e.target.value;save();
+const key=`[data-k="${d.k}"][data-g="${d.g}"][data-s="${d.s}"]`;const y=scrollY;rBracket();rPO();const el=document.querySelector(key);if(el)el.focus({preventScroll:true});scrollTo(0,y)});
+$('#bo').onchange=e=>{S.bo=+e.target.value;save();rBracket()};
+$('#build').onclick=()=>{if(S.teams.length<2){alert('You need at least two teams.');return}build();rBracket();rPO()};
+$('#gps').onchange=e=>{S.groups=+e.target.value;save()};
+
+/* playoffs */
+let RR=[],RRdone=false;
+const okG=(a,b,t)=>{a=+a;b=+b;const h=Math.max(a,b),l=Math.min(a,b);return h>=t&&h-l>=2&&(h===t||h-l===2)};
+const bad=(mt,j)=>{const x=mt.g[j]||[];if(x[0]===''||x[1]===''||x[0]==null||x[1]==null)return'';return okG(x[0],x[1],S.target)?'':' class="bad" title="Games go to '+S.target+', win by 2"'};
+$('#cts').onchange=e=>{S.courts=+e.target.value;save();rBracket();rPO()};
+$('#tg').onchange=e=>{S.target=+e.target.value;save();rBracket();rPO()};
+
+/* semis and final */
+const rn=(r,L)=>['Final','Semifinals'][L-1-r]||'Round '+(r+1);
+function pcalc(){const ids=(S.po?S.po.ids:[]).filter(T),n=ids.length;if(n<2)return null;
+const size=2**Math.ceil(Math.log2(n));let arr=[1];while(arr.length<size)arr=arr.flatMap(x=>[x,arr.length*2+1-x]);
+const R=[];for(let c=size/2,r=0;c>=1;c/=2,r++)R.push(Array.from({length:c},(_,m)=>({r,m})));const last=R.length-1;
+R.forEach((rd,r)=>rd.forEach(mt=>{const m=mt.m;
+if(r===0){mt.a=ids[arr[2*m]-1]||null;mt.b=ids[arr[2*m+1]-1]||null}else{mt.a=R[r-1][2*m].w;mt.b=R[r-1][2*m+1].w}
+mt.N=r===last?S.pfbo:S.pbo;mt.k='P'+r+'-'+m;mt.g=S.pscores[mt.k]||[];mt.w=null;mt.wa=mt.wb=mt.pa=mt.pb=0;
+if(mt.a&&mt.b){let pl=0;for(let i=0;i<mt.N;i++){const x=mt.g[i]||[];if(x[0]===''||x[1]===''||x[0]==null||x[1]==null)continue;pl++;const A=+x[0],B=+x[1];mt.pa+=A;mt.pb+=B;if(A>B)mt.wa++;else if(B>A)mt.wb++}
+const need=(mt.N>>1)+1;
+if(mt.wa>=need)mt.w=mt.a;else if(mt.wb>=need)mt.w=mt.b;
+else if(pl===mt.N){if(mt.wa!==mt.wb){mt.w=mt.wa>mt.wb?mt.a:mt.b;mt.by='games'}else if(mt.pa!==mt.pb){mt.w=mt.pa>mt.pb?mt.a:mt.b;mt.by='total points'}}}
+else if(r===0&&(mt.a||mt.b)){mt.w=mt.a||mt.b;mt.bye=true}}));
+return R}
+function rPO(){$('#pbo').value=S.pbo;$('#pfbo').value=S.pfbo;
+const R=pcalc(),br=$('#pbr');
+if(!R){br.innerHTML='<p class="muted">Finish the round robin, then press Start semifinals.</p>';$('#pseeds').style.display='none';$('#pchamp').innerHTML='';return}
+const L=R.length,seed=id=>S.po.ids.indexOf(id)+1;
+$('#pseeds').style.display='';$('#pseeds').innerHTML='<h2>Set the bracket</h2>'+S.po.ids.map((id,i)=>`<label class="bar" style="margin:0 0 8px"><b style="width:64px">Seed ${i+1}</b><select data-sd="${i}" style="flex:1">${S.teams.map(t=>`<option value="${t.id}" ${t.id===id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>`).join('')+'<p class="muted" style="margin:0">Seed 1 plays 4 and seed 2 plays 3. Changing a seed clears the semifinal and final scores.</p>';
+const refs=autoRefs(R);
+br.innerHTML=R.map((rd,r)=>`<div class="rd"><h3>${rn(r,L)} · Bo${rd[0].N}</h3><div class="ms">${rd.map(mt=>{
+if(mt.bye)return`<div class="m"><div class="row w"><span class="nm"><i>#${seed(mt.w)}</i>${esc(T(mt.w).name)}</span><span class="tag">Bye</span></div></div>`;
+const row=i=>{const id=i?mt.b:mt.a;const nm=id?`<span class="nm" title="${esc(T(id).name)}"><i>#${seed(id)}</i>${esc(T(id).name)}<small class="pl">${pn(id)}</small></span>`:'<span class="nm tbd">Waiting…</span>';
+const ins=Array.from({length:mt.N},(_,j)=>`<input type="number" min="0" inputmode="numeric" data-k="${mt.k}" data-g="${j}" data-s="${i}" value="${(mt.g[j]||[])[i]??''}" ${mt.a&&mt.b?'':'disabled'} aria-label="Game ${j+1} score"${bad(mt,j)}>`).join('');
+return`<div class="row ${mt.w&&mt.w===id?'w':mt.w&&id?'l':''}">${nm}<span class="gs">${ins}</span><b class="wn">${i?mt.wb:mt.wa}</b></div>`};
+return`<div class="m"><div class="ct">Court ${mt.m%S.courts+1}</div>${row(0)}${row(1)}${mt.by?`<div class="note">Won on ${mt.by}</div>`:''}${mt.a&&mt.b?scRow(mt,refs[mt.k]):''}</div>`}).join('')}</div></div>`).join('');
+const ch=R[L-1][0].w;
+$('#pchamp').innerHTML=(ch?`<div class="champ">🏆 ${esc(T(ch).name)}<small>${T(ch).p.map(i=>esc(P(i).name)).join(' & ')} are the tournament champions</small></div>`:'')+`<p class="muted">${esc(S.po.note)}</p>`}
+$('#pbr').addEventListener('input',e=>{const d=e.target.dataset;if(d.k===undefined)return;const g=S.pscores[d.k]=S.pscores[d.k]||[];g[d.g]=g[d.g]||['',''];g[d.g][d.s]=e.target.value;save();
+const key=`[data-k="${d.k}"][data-g="${d.g}"][data-s="${d.s}"]`;const y=scrollY,x=$('#pbrwrap').scrollLeft;rPO();const el=document.querySelector(key);if(el)el.focus({preventScroll:true});scrollTo(0,y);$('#pbrwrap').scrollLeft=x});
+$('#pseeds').addEventListener('change',e=>{const i=e.target.dataset.sd;if(i===undefined)return;const v=e.target.value,ids=S.po.ids,j=ids.indexOf(v),o=ids[i];if(j>=0&&j!==+i)ids[j]=o;ids[i]=v;clrP();save();rPO()});
+$('#pbo').onchange=e=>{S.pbo=+e.target.value;save();rPO()};$('#pfbo').onchange=e=>{S.pfbo=+e.target.value;save();rPO()};
+$('#pbuild').onclick=()=>{if(!RR.length){alert('Build the round robin schedule first.');return}
+const q=Math.min(4,RR.length);
+S.po={ids:RR.slice(0,q).map(x=>x.id),note:'Seeded from the round robin standings'+(RRdone?'.':' while matches are still in progress.')};clrP();save();rPO()};
+
+/* scorers and live scoreboard */
+function clrP(){S.pscores={};for(const o of [S.refs,S.live])for(const k in o)if(k[0]==='P')delete o[k]}
+const inM=mt=>[mt.a,mt.b].flatMap(i=>i&&T(i)?T(i).p:[]);
+// resting players first, then whoever has scored the fewest matches
+function autoRefs(rds){const out={},n={};rds.forEach(ms=>{const busy=ms.flatMap(inM),taken=[];ms.forEach(mt=>{if(!mt.a||!mt.b)return;const me=inM(mt);
+let id=S.refs[mt.k];if(!P(id)||me.includes(id)){const c=S.players.filter(p=>!me.includes(p.id)).sort((x,y)=>busy.includes(x.id)-busy.includes(y.id)||taken.includes(x.id)-taken.includes(y.id)||(n[x.id]||0)-(n[y.id]||0));id=c[0]?c[0].id:''}
+if(id){n[id]=(n[id]||0)+1;taken.push(id)}out[mt.k]=id})});return out}
+const scRow=(mt,cur)=>`<div class="sc"><label>Scorer <select data-ref="${mt.k}">${S.players.filter(p=>!inM(mt).includes(p.id)).map(p=>`<option value="${p.id}" ${p.id===cur?'selected':''}>${esc(p.name)}</option>`).join('')||'<option value="">Self-score</option>'}</select></label><button class="b" data-live="${mt.k}">${mt.w?'View':'Score live'}</button></div>`;
+let lk=null,flash='';
+const find=k=>(k[0]==='P'?(pcalc()||[]).flat():(calc()||{rounds:[]}).rounds.flatMap(r=>r.ms)).find(m=>m.k===k);
+const filled=x=>x&&x[0]!==''&&x[1]!==''&&x[0]!=null&&x[1]!=null;
+function state(){const mt=find(lk),store=lk[0]==='P'?S.pscores:S.scores,g=store[lk]=store[lk]||[];let j=0;while(j<mt.N&&filled(g[j]))j++;
+let d=S.live[lk];if(!d||d.a!==mt.a||d.b!==mt.b)d=S.live[lk]={a:mt.a,b:mt.b,s:[0,0],h:[]};return{mt,g,j,d}}
+function rLive(){const {mt,g,j,d}=state(),over=!!mt.w||j>=mt.N,ref=$(`[data-ref="${lk}"]`);
+const side=i=>`<button class="side" data-pt="${i}" ${over?'disabled':''}>${esc(T(i?mt.b:mt.a).name)}<b>${over?(i?mt.wb:mt.wa):d.s[i]}</b>${over?'games':'Tap for point'}</button>`;
+$('#live').innerHTML=`<h2>${over?(mt.w?esc(T(mt.w).name)+' wins':'Match finished'):'Game '+(j+1)+' of '+mt.N}</h2><div class="muted">Game to ${S.target}, win by 2${ref&&ref.selectedOptions[0]?' · Scorer: '+esc(ref.selectedOptions[0].text):''}</div><div class="sides">${side(0)}${side(1)}</div><p aria-live="polite">${g.slice(0,j).map((x,i)=>`Game ${i+1}: ${esc(x[0])}–${esc(x[1])}`).join(', ')||flash}</p><div class="bar"><button class="b g" data-un ${d.h.length?'':'disabled'}>Undo point</button><button class="b" data-x>Close</button></div>`}
+const refresh=()=>{save();const x=$('#pbrwrap').scrollLeft,y=scrollY;rBracket();rPO();$('#pbrwrap').scrollLeft=x;scrollTo(0,y)};
+document.querySelector('main').addEventListener('click',e=>{const k=e.target.dataset.live;if(k){lk=k;flash='';rLive();$('#live').showModal()}});
+document.querySelector('main').addEventListener('change',e=>{const k=e.target.dataset.ref;if(k){S.refs[k]=e.target.value;refresh()}});
+$('#live').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!==undefined){$('#live').close();return}
+const {g,j,d}=state();
+if(b.dataset.pt!==undefined){const i=+b.dataset.pt;d.s[i]++;d.h.push(i);if(okG(d.s[0],d.s[1],S.target)){g[j]=d.s.map(String);d.s=[0,0]}}
+else if(d.h.length){const i=d.h.pop();if(!d.s[0]&&!d.s[1]&&j){d.s=g[j-1].map(Number);g[j-1]=['','']}d.s[i]=Math.max(0,d.s[i]-1)}
+refresh();rLive()});
+
+function render(){
+$('#cnt').textContent=S.players.length?'('+S.players.length+')':'';
+$('#plist').innerHTML=S.players.map(p=>`<span class="chip">${esc(p.name)} <b>${p.dupr.toFixed(2)}</b><button data-rm="${p.id}" aria-label="Remove ${esc(p.name)}">✕</button></span>`).join('')||'<span class="muted">No players yet. Add some above.</span>';
+const f=free(),cur=$('#sel').value;$('#sel').innerHTML=f.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')||'<option value="">Everyone has a partner</option>';
+if(f.some(p=>p.id===cur))$('#sel').value=cur;
+$('#tg').value=S.target;$('#cts').value=S.courts;$('#gps').value=S.groups;setup();rTeams();rBracket();rPO();draw(cands());save()}
+render();show('v1');
+</script>
+</body>
+</html>
